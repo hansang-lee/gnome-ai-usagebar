@@ -251,6 +251,23 @@ describe('fetchSnapshot with quota API', () => {
 });
 
 describe('fetchSnapshot with agy runner', () => {
+    it('keeps weekly-only company quotas without inventing session or daily limits', () => {
+        withTemp((dir) => {
+            const data = JSON.parse(SAMPLE_AGY_JSON);
+            data.command.data.groups[0].buckets = [data.command.data.groups[0].buckets[0]];
+            const out = runSync(fetchSnapshot({
+                cache: new Cache(dir),
+                runner: () => Promise.resolve({ok: true, stdout: JSON.stringify(data)}),
+                agyPath: '/fake/agy',
+                readToken: noToken,
+            }));
+            assertEqual(out.ok, true);
+            assertEqual(out.snapshot.session, null);
+            assertEqual(out.snapshot.daily, null);
+            assertEqual(out.snapshot.weekly.utilizationPct, 20.71);
+        });
+    });
+
     it('populates session and weekly from agy output and caches result', () => {
         withTemp((dir) => {
             const cache = new Cache(dir);

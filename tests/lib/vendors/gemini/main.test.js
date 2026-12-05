@@ -193,6 +193,12 @@ describe('parseAgyToken / tokenUsable', () => {
     it('returns null without an access token', () =>
         assertEqual(parseAgyToken('{"token":{}}'), null));
 
+    it('reads the account email from the identity token without exposing credentials', () => {
+        const claims = GLib.base64_encode(new TextEncoder().encode(JSON.stringify({email: 'user@example.com'})));
+        const parsed = parseAgyToken(JSON.stringify({token: {access_token: 'abc'}, id_token: `header.${claims}.sig`}));
+        assertEqual(parsed.email, 'user@example.com');
+    });
+
     it('treats a token inside the expiry skew as unusable', () => {
         const t = parseAgyToken(raw);
         assertEqual(tokenUsable(t, new Date('2026-09-23T12:00:00Z')), true);
@@ -259,12 +265,14 @@ describe('fetchSnapshot with agy runner', () => {
                 cache: new Cache(dir),
                 runner: () => Promise.resolve({ok: true, stdout: JSON.stringify(data)}),
                 agyPath: '/fake/agy',
-                readToken: noToken,
+                readToken: () => Promise.resolve({email: 'user@example.com'}),
             }));
             assertEqual(out.ok, true);
             assertEqual(out.snapshot.session, null);
             assertEqual(out.snapshot.daily, null);
             assertEqual(out.snapshot.weekly.utilizationPct, 20.71);
+            assertEqual(out.snapshot.label, 'user@example.com');
+            assertEqual(out.snapshot.plan, 'Antigravity');
         });
     });
 

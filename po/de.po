@@ -40,17 +40,17 @@ msgstr "Nutzung kritisch"
 msgid "Usage at %d%%"
 msgstr "Nutzung bei %d%%"
 
-#: lib/vendors/anthropic/section.js:30 lib/vendors/gemini/section.js:27
+#: lib/vendors/anthropic/section.js:30 lib/vendors/gemini/section.js:26
 #: lib/vendors/openai/section.js:25
 #, javascript-format
 msgid "Resets in %s"
 msgstr "Zurücksetzung in %s"
 
-#: lib/vendors/anthropic/section.js:44 lib/vendors/gemini/section.js:37
+#: lib/vendors/anthropic/section.js:44 lib/vendors/gemini/section.js:36
 msgid "Session"
 msgstr "Sitzung"
 
-#: lib/vendors/anthropic/section.js:51 lib/vendors/gemini/section.js:40
+#: lib/vendors/anthropic/section.js:51 lib/vendors/gemini/section.js:39
 msgid "Weekly"
 msgstr "Wöchentlich"
 
@@ -72,10 +72,6 @@ msgstr "Limit: %s"
 #, javascript-format
 msgid "Claude %s"
 msgstr "Claude %s"
-
-#: lib/vendors/gemini/section.js:46
-msgid "Google One AI Premium (Gemini Advanced)"
-msgstr ""
 
 #: lib/vendors/openai/section.js:35
 msgid "Codex 5h"

@@ -28,6 +28,18 @@ function snapshot(sessionPct, weeklyPct) {
 }
 
 describe('buildSection (gemini)', () => {
+    it('shows only the real weekly window and the signed-in company account', () => {
+        const data = {...snapshot(0, 25), session: null, label: 'user@example.com', plan: 'Antigravity'};
+        const section = buildSection(data, meta, NOW, theme);
+        assertEqual(section.title, 'Gemini');
+        assertEqual(section.plan, 'Antigravity');
+        const windows = section.rows.filter(row => row.kind === 'window');
+        assertEqual(windows.length, 1);
+        assertEqual(windows[0].title, 'Weekly');
+        assertEqual(windows[0].pct, 75);
+        assertEqual(section.rows[1].text, 'user@example.com');
+    });
+
     it('reports windows as remaining percentage, not used', () => {
         const rows = buildSection(snapshot(98.05, 30.9), meta, NOW, theme).rows;
         assertEqual(rows[0].title, 'Session');

@@ -7,6 +7,7 @@ import {
     fmtDollars,
     placeholders,
     fakeSnapshot,
+    isSpendOnly,
     SchemaError,
 } from '../../../../lib/vendors/anthropic/parser.js';
 import {Severity} from '../../../../lib/severity.js';
@@ -18,6 +19,14 @@ const FULL = JSON.stringify({
     seven_day: {utilization: 27.0, resets_at: '2026-05-30T12:00:00Z'},
     seven_day_sonnet: {utilization: 4.2, resets_at: '2026-05-30T12:00:00Z'},
     extra_usage: {is_enabled: true, monthly_limit: 5000, used_credits: 250},
+});
+
+const SPEND_ONLY = JSON.stringify({
+    five_hour: null,
+    seven_day: null,
+    seven_day_sonnet: null,
+    limits: [],
+    extra_usage: {is_enabled: true, monthly_limit: 49900, used_credits: 1071.0},
 });
 
 function win(pct) {
@@ -73,11 +82,20 @@ describe('parseUsage', () => {
 
     it('empty {} → neutral snapshot (no throw)', () => {
         const s = parseUsage('{}', 'Unknown');
-        assertEqual(s.session.utilizationPct, 0);
-        assertEqual(s.weekly.utilizationPct, 0);
-        assertEqual(s.session.resetsAt, null);
+        assertEqual(s.session, null);
+        assertEqual(s.weekly, null);
         assertEqual(s.sonnet, null);
         assertEqual(s.extra, null);
+        assertEqual(anthropicPeakUsage(s).percent, 0);
+    });
+
+    it('null five_hour/seven_day → windows null (spend-only plan)', () => {
+        const s = parseUsage(SPEND_ONLY, 'Enterprise');
+        assertEqual(s.session, null);
+        assertEqual(s.weekly, null);
+        assertEqual(s.scoped.length, 0);
+        assertEqual(s.extra.spentCents, 1071);
+        assertEqual(isSpendOnly(s), true);
     });
 
     it('unparseable resets_at → null, utilization still parsed', () => {
@@ -194,6 +212,17 @@ describe('anthropicPeakUsage', () => {
         assertEqual(p.percent, 42.7);
         assertEqual(p.resetsAt, s.session.resetsAt);
     });
+    it('spend-only plan → extra spend is the peak (no reset)', () => {
+        const s = parseUsage(JSON.stringify({
+            five_hour: null,
+            seven_day: null,
+            extra_usage: {is_enabled: true, monthly_limit: 10000, used_credits: 8500},
+        }), 'Enterprise');
+        const p = anthropicPeakUsage(s);
+        assertEqual(p.percent, 85);
+        assertEqual(p.resetsAt, null);
+        assertEqual(anthropicSeverity(s), Severity.HIGH);
+    });
     it('selects the weekly window when it is the peak', () => {
         const s = parseUsage(JSON.stringify({
             five_hour: {utilization: 10, resets_at: '2026-05-23T17:30:00Z'},
@@ -263,6 +292,18 @@ describe('placeholders', () => {
         assertEqual(m.get('extra_spent'), '$2.50');
         assertEqual(m.get('extra_limit'), '$50.00');
         assertEqual(m.get('extra_pct'), '5'); // 250*100/5000
+    });
+});
+
+describe('placeholders (spend-only)', () => {
+    const now = new Date('2026-06-05T00:00:00Z');
+
+    it('session_* keys carry the extra spend when no window exists', () => {
+        const m = placeholders(parseUsage(SPEND_ONLY, 'Enterprise'), now);
+        assertEqual(m.get('session_used_pct'), '2.15'); // 1071/49900
+        assertEqual(m.get('session_pct'), '97.85');
+        assertEqual(m.get('session_reset'), '—');
+        assertEqual(m.get('weekly_pct'), '100.00');
     });
 });
 

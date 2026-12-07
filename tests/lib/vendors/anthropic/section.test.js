@@ -97,6 +97,15 @@ describe('buildSection — omissions', () => {
         assertDeepEqual(kinds, ['window', 'window', 'window', 'footer']);
     });
 
+    it('spend-only plan (null session/weekly) → only the extra gauge', () => {
+        const s = fullSnapshot();
+        s.session = null;
+        s.weekly = null;
+        s.sonnet = null;
+        const kinds = buildSection(s, meta, NOW, theme).rows.map(r => r.kind);
+        assertDeepEqual(kinds, ['gauge', 'footer']);
+    });
+
     it('omits http-error when lastError is null', () => {
         const kinds = buildSection(fullSnapshot(), meta, NOW, theme).rows.map(r => r.kind);
         assertEqual(kinds.includes('http-error'), false);
